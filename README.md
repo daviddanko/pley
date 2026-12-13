@@ -88,14 +88,28 @@ With host networking pley listens on port `4010` of the host (change it with `PO
 
 ### 2. Pair with the Apple TV (once)
 
+The Apple TV only takes commands from remotes it knows, so pley has to be paired once, the same way the Remote app on an iPhone is: the TV shows a 4-digit PIN and you type it in.
+
+With the TV on, run this next to your compose file:
+
 ```bash
 docker compose run --rm pley pair
 ```
 
-Have the TV on.
+Type the PIN shown on the TV. The pairing is saved in `/config/pyatv.conf` and survives restarts and updates.
 
-A 4-digit PIN appears on the TV. Type it in. The pairing is saved in `/config/pyatv.conf`.
-Check it any time with `docker compose run --rm pley check`.
+Check it any time:
+
+```bash
+docker compose run --rm pley check
+```
+
+You only need to pair again if:
+- you delete `/config/pyatv.conf` or point `/config` at a different folder
+- you remove pley under **Settings → Remotes and Devices** on the Apple TV, or reset the Apple TV
+- you change `APPLE_TV_HOST` to another Apple TV
+
+If pley isn't paired, it never touches the TV: Siri says *"pley isn't paired with your Apple TV yet"* and the log shows the command to run. After pairing, restart pley with `docker compose restart pley`.
 
 ### 3. Start it
 
@@ -183,7 +197,7 @@ Tips:
 
 ## Troubleshooting
 
-- **"pley isn't paired with your Apple TV yet"** — run `docker compose run --rm pley pair` (TV on), then `docker compose restart pley`. Make sure the `/config` volume is the same one the running container uses.
+- **"pley isn't paired with your Apple TV yet"** — see [Pair with the Apple TV](#2-pair-with-the-apple-tv-once). Run `pair` through the same compose file, so the pairing lands in the `/config` folder the running container uses.
 - **"Apple TV not found"** — check `APPLE_TV_HOST` and that the container uses `network_mode: host`.
 - **Pairing errors** — remove `/config/pyatv.conf` and run `pair` again. pley pins `srptools` 1.x because 2.x breaks pyatv pairing.
 - **Opens the item but doesn't play** — see `/logs`. If the Plex app was fully closed it can need longer to start; raise `SELECT_DELAY` / `WAKE_DELAY` a little.
