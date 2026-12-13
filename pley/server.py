@@ -107,10 +107,10 @@ class App:
                 log.error("%s", e)
                 return False
             except Exception as e:
-                log.error("%s failed: %s: %s", label, type(e).__name__, e)
+                log.error("%s failed: %s: %s", label.rstrip("."), type(e).__name__, e)
                 return False
             done = ("opened", "not opened") if target.kind == "app" else ("playing", "could not confirm playback")
-            (log.info if ok else log.warning)("%s: %s", label, done[0] if ok else done[1])
+            (log.info if ok else log.warning)("%s: %s", label.rstrip("."), done[0] if ok else done[1])
             return ok
 
     async def handle_play(self, request):

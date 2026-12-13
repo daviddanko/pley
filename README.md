@@ -195,7 +195,7 @@ Tips:
 - Rocky two *(matches "Rocky II")*
 - Play Wonder Woman 1984
 - YouTube *(opens the app)*
-- Voyo, or "voyo dot sk" *(opens the app)*
+- Voyo, or "voyo dot sk" *(opens the app; "Royal" too, since that's what Siri often hears)*
 
 ### Opening apps
 

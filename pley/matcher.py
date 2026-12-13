@@ -62,6 +62,8 @@ def find(entries, prompt):
 
 
 APP_SUFFIX = re.compile(r"\s+(?:app|(?:dot\s+)?(?:sk|cz|com|tv))$")
+# What Siri hears instead of an app's name -> the name.
+APP_ALIASES = {"royal": "voyo"}
 
 
 def app_name(text):
@@ -75,8 +77,10 @@ def find_app(apps, prompt):
 
     A trailing "app" or web domain doesn't count on either side, so "Voyo", "voyo dot sk" and
     "open Voyo" all open the app named "Voyo.sk", and "YouTube app" opens YouTube.
+    Siri often hears "Voyo" as "Royal", so that opens Voyo too.
     """
     want = app_name(prompt)
+    want = APP_ALIASES.get(want, want)
     if not want:
         return None
     hits = [(name, bid) for name, bid in apps if app_name(name) == want]

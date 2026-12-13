@@ -59,6 +59,8 @@ def test_app_by_name():
         assert find_app(APPS, prompt) is not None, prompt
     assert find_app(APPS, "voyo.sk")[1] == "sk.voyo.tv"
     assert find_app(APPS, "Voyo") == ("Voyo.sk", "sk.voyo.tv")
+    assert find_app(APPS, "Royal") == ("Voyo.sk", "sk.voyo.tv")
+    assert find_app(APPS, "open royal")[1] == "sk.voyo.tv"
     assert find_app(APPS, "TV")[1] == "com.apple.TVWatchList"
     assert find_app(APPS, "Disney plus")[1] == "com.disney.disneyplus"
     assert find_app(APPS, "HBO max")[1] == "com.wbd.stream"
