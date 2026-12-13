@@ -33,7 +33,7 @@ def norm(text):
 
 
 def parse_prompt(prompt):
-    """Split 'play Dune from 2021' into ('Dune', 2021). Year is None when not given."""
+    """Split 'play The Thing from 1982' into ('The Thing', 1982). Year is None when not given."""
     text = FILLER.sub("", prompt.strip()).strip(" .!?")
     m = TRAILING_YEAR.match(text)
     if m and m.group(1).strip():
@@ -44,7 +44,7 @@ def parse_prompt(prompt):
 def find(entries, prompt):
     """entries: iterable of (title, year, payload). Returns the payloads that match exactly.
 
-    A title that itself ends in a year (e.g. "Blade Runner 2049") still matches when the
+    A title that itself ends in a year (e.g. "Wonder Woman 1984") still matches when the
     whole prompt equals it, so the year split is only tried when the full prompt finds nothing.
     """
     entries = list(entries)

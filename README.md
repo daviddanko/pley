@@ -5,7 +5,7 @@
 </p>
 
 <p align="center">
-  "Hey Siri, Watch" → "What?" → "The Wire" → the Apple TV (and your TV) wake up and the Plex app starts your next episode of The Wire.
+  "Hey Siri, Watch" → "What?" → "The Office" → the Apple TV (and your TV) wake up and the Plex app starts your next episode of The Office.
 </p>
 
 <p align="center">
@@ -20,10 +20,10 @@
 Siri Shortcut → pley → Plex server (find the title) → Apple TV (wake, open, play)
 ```
 
-1. The Shortcut sends what you said (e.g. "the lost room") to pley
+1. The Shortcut sends what you said (e.g. "twin peaks") to pley
 2. pley looks for an **exact** title match in your Plex library (after normalizing case, punctuation, "the", numbers like "two" / "2" / "II")
 3. For a show it picks your next episode (On Deck, else the first unwatched one); for a movie, the movie (Plex resumes where you left off)
-4. It answers Siri right away ("Playing The Lost Room, season 1 episode 3."), then in the background:
+4. It answers Siri right away ("Playing Twin Peaks, season 2 episode 4."), then in the background:
    - wakes the Apple TV if it's off (your TV follows over HDMI-CEC)
    - opens the item in the Plex app with a deep link
    - presses select once, which starts playback
@@ -42,7 +42,7 @@ Plex for Apple TV (2026.x, the new Plex experience) no longer offers *Advertise 
 - **Wakes the TV** — works from standby (~13 s to playback); ~2 s when the TV is already on
 - **Never interrupts** — if something is already playing or paused on the Apple TV, pley does nothing and tells you
 - **Only your Apple TV** — other players on the same Plex account are never looked at or touched
-- **Same title, different year** — "Dune" in two versions? Siri asks you to say "Dune 2021"
+- **Same title, different year** — "The Thing" in two versions? Siri asks you to say "The Thing 1982"
 - **Fast answer for Siri** — replies before the TV is done, so Siri doesn't time out
 - **Logs** — `GET /logs` shows what happened, step by step with timings
 
@@ -110,17 +110,17 @@ Try it without touching the TV:
 ```bash
 curl -s -X POST http://your-pley:4010/api/play \
   -H 'Content-Type: application/json' \
-  -d '{"prompt": "the wire", "dry": true}'
+  -d '{"prompt": "the office", "dry": true}'
 ```
 
 ---
 
 ## API
 
-- `POST /api/play` — `{"prompt": "the wire"}` → `{"ok": true, "message": "Playing The Wire, season 5 episode 9."}`
+- `POST /api/play` — `{"prompt": "the office"}` → `{"ok": true, "message": "Playing The Office, season 3 episode 7."}`
   - `"dry": true` — only match, never touch the TV
   - `"wait": true` — answer only after playback is confirmed (can take longer than Siri waits)
-  - `GET /api/play?prompt=the+wire` works too
+  - `GET /api/play?prompt=the+office` works too
 - `GET /health` — `OK`
 - `GET /logs` — recent log lines
 
@@ -161,22 +161,22 @@ Get Value for "message" in Contents of URL
 Speak Dictionary Value
 ```
 
-Then: "Hey Siri, Watch" → "What?" → "The Lost Room".
+Then: "Hey Siri, Watch" → "What?" → "Twin Peaks".
 
 Tips:
 - **Provided Input** and **Contents of URL** are inserted from the variable bar above the keyboard, not typed.
 - Siri gives up waiting after about 11 seconds; pley answers before it starts on the TV, so that's never a problem.
-- Say the year when you have two titles with the same name: "Dune 2021".
+- Say the year when you have two titles with the same name: "The Thing 1982".
 
 ---
 
 ## Prompt examples
 
-- The Wire *(next episode)*
-- The Lost Room
-- Dune 2021
+- The Office *(next episode)*
+- Twin Peaks
+- The Thing 1982
 - Rocky two *(matches "Rocky II")*
-- Play Blade Runner 2049
+- Play Wonder Woman 1984
 
 ---
 

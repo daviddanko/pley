@@ -3,8 +3,8 @@
     python -m pley            run the HTTP server (default)
     python -m pley pair       pair with the Apple TV (PIN shown on the TV)
     python -m pley check      test the Apple TV connection
-    python -m pley play "the wire"   play from the command line and wait for the result
-    python -m pley match "the wire"  show what would play, without touching the TV
+    python -m pley play "the office" play from the command line and wait for the result
+    python -m pley match "the office" show what would play, without touching the TV
 """
 import asyncio
 import logging
