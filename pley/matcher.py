@@ -1,0 +1,59 @@
+"""Strict title matching: a spoken title must equal a library title after normalization."""
+import re
+import unicodedata
+
+NUMBER_WORDS = {
+    "zero": "0", "one": "1", "two": "2", "three": "3", "four": "4", "five": "5",
+    "six": "6", "seven": "7", "eight": "8", "nine": "9", "ten": "10",
+    "eleven": "11", "twelve": "12", "thirteen": "13", "fourteen": "14",
+    "fifteen": "15", "sixteen": "16", "seventeen": "17", "eighteen": "18",
+    "nineteen": "19", "twenty": "20",
+}
+ROMAN = {"i": "1", "ii": "2", "iii": "3", "iv": "4", "v": "5", "vi": "6",
+         "vii": "7", "viii": "8", "ix": "9", "x": "10"}
+FILLER = re.compile(r"^(?:please\s+)?(?:play|watch|start|put on|resume|continue)\s+", re.I)
+TRAILING_YEAR = re.compile(r"^(.*?)\s*(?:from\s+|\(\s*)?((?:19|20)\d\d)\s*\)?$")
+
+
+def norm(text):
+    """Lowercase, drop accents and punctuation, unify numbers, drop a leading 'the'."""
+    text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode()
+    text = text.lower().replace("&", " and ")
+    words = re.sub(r"[^a-z0-9]+", " ", text).split()
+    out = []
+    for i, w in enumerate(words):
+        if w in NUMBER_WORDS:
+            w = NUMBER_WORDS[w]
+        elif w in ROMAN and i > 0:  # "Rocky II" yes, a leading "I" no
+            w = ROMAN[w]
+        out.append(w)
+    if out and out[0] == "the":
+        out = out[1:]
+    return " ".join(out)
+
+
+def parse_prompt(prompt):
+    """Split 'play Dune from 2021' into ('Dune', 2021). Year is None when not given."""
+    text = FILLER.sub("", prompt.strip()).strip(" .!?")
+    m = TRAILING_YEAR.match(text)
+    if m and m.group(1).strip():
+        return m.group(1).strip(), int(m.group(2))
+    return text, None
+
+
+def find(entries, prompt):
+    """entries: iterable of (title, year, payload). Returns the payloads that match exactly.
+
+    A title that itself ends in a year (e.g. "Blade Runner 2049") still matches when the
+    whole prompt equals it, so the year split is only tried when the full prompt finds nothing.
+    """
+    entries = list(entries)
+    whole = norm(FILLER.sub("", prompt.strip()).strip(" .!?"))
+    hits = [p for t, y, p in entries if norm(t) == whole]
+    if hits:
+        return hits
+    title, year = parse_prompt(prompt)
+    if year is None:
+        return []
+    want = norm(title)
+    return [p for t, y, p in entries if norm(t) == want and y == year]

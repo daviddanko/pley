@@ -1,0 +1,23 @@
+services:
+  pley:
+    build: .
+    image: pley:latest
+    container_name: pley
+    restart: unless-stopped
+    # Host networking so the container can reach the Apple TV on your LAN.
+    network_mode: host
+    environment:
+      # --- Required ---
+      - PLEX_URL=http://192.168.1.10:32400
+      - PLEX_TOKEN=your_plex_token
+      - APPLE_TV_HOST=192.168.1.20
+      # --- Optional ---
+      # - API_KEY=pick_a_secret          # then send it as X-Api-Key from the Shortcut
+      # - PORT=4010
+      # - SELECT_DELAY=2
+      # - WAKE_DELAY=3
+      # - LIBRARY_REFRESH_MINUTES=15
+      # - LOG_LEVEL=debug
+      - TZ=Europe/London
+    volumes:
+      - ./config:/config
