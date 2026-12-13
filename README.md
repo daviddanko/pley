@@ -12,10 +12,6 @@
   pley (PLEx + PLaY) uses no LLM and no guessing: your library is the only source of truth. If it isn't sure, it plays nothing and says so.
 </p>
 
-<p align="center">
-  <sub>Fully vibecoded • Not affiliated with or endorsed by Plex, Inc. or Apple</sub>
-</p>
-
 ---
 
 ## How it works
