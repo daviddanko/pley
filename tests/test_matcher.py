@@ -1,4 +1,4 @@
-from pley.matcher import find, norm, parse_prompt
+from pley.matcher import find, find_app, norm, parse_prompt
 
 LIB = [
     ("The Office", 2005, "office"),
@@ -48,3 +48,23 @@ def test_year_disambiguation():
     assert find(LIB, "the thing 1982") == ["thing82"]
     assert find(LIB, "the thing from 2011") == ["thing11"]
     assert find(LIB, "the thing 1999") == []
+
+
+APPS = [("YouTube", "com.google.ios.youtube"), ("VOYO", "sk.voyo.tv"), ("TV", "com.apple.TVWatchList")]
+
+
+def test_app_by_name():
+    for prompt in ("YouTube", "youtube", "open YouTube", "the YouTube app", "voyo", "Voyo.sk", "voyo dot sk"):
+        assert find_app(APPS, prompt) is not None, prompt
+    assert find_app(APPS, "voyo.sk")[1] == "sk.voyo.tv"
+
+
+def test_app_needs_the_whole_name():
+    for prompt in ("you", "tube", "youtube kids", "netflix", ""):
+        assert find_app(APPS, prompt) is None, prompt
+
+
+def test_title_starting_with_a_filler_word():
+    lib = [("Open Range", 2003, "range"), ("Range", 2019, "other")]
+    assert find(lib, "Open Range") == ["range"]
+    assert find(lib, "play Open Range") == ["range"]

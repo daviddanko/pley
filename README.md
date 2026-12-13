@@ -42,6 +42,7 @@ Plex for Apple TV (2026.x, the new Plex experience) no longer offers *Advertise 
 - **Wakes the TV** — works from standby (~13 s to playback); ~2 s when the TV is already on
 - **Never interrupts** — if something is already playing or paused on the Apple TV, pley does nothing and tells you
 - **Only your Apple TV** — other players on the same Plex account are never looked at or touched
+- **Apps too** — say an app's name ("YouTube", "Voyo") and pley wakes the TV and opens it; titles in your library always come first
 - **Same title, different year** — "The Thing" in two versions? Siri asks you to say "The Thing 1982"
 - **Fast answer for Siri** — replies before the TV is done, so Siri doesn't time out
 - **Logs** — `GET /logs` shows what happened, step by step with timings; files in `/config/logs` are kept for 30 days
@@ -135,6 +136,7 @@ curl -s -X POST http://your-pley:4010/api/play \
   - `"dry": true` — only match, never touch the TV
   - `"wait": true` — answer only after playback is confirmed (can take longer than Siri waits)
   - `GET /api/play?prompt=the+office` works too
+  - an app's name (`{"prompt": "youtube"}`) → `{"ok": true, "message": "Opening YouTube."}`
 - `GET /health` — `OK`
 - `GET /logs` — recent log lines (all logs are also written to `/config/logs/pley.log`, one file per day, kept 30 days)
 
@@ -192,6 +194,12 @@ Tips:
 - The Thing 1982
 - Rocky two *(matches "Rocky II")*
 - Play Wonder Woman 1984
+- YouTube *(opens the app)*
+- Voyo, or "voyo dot sk" *(opens the app)*
+
+### Opening apps
+
+If nothing in your library has the title, pley looks at the apps on the Apple TV and opens the one whose name you said, exactly as it's spelled under the icon (case, punctuation and a trailing "app" or ".sk" don't matter). It just opens the app: it doesn't pick anything to watch in it. Like with Plex, it never opens an app over something playing in Plex, but it can't see what's playing in other apps. The app list is read at startup and again when a name isn't found; the log shows it (`Apple TV apps: ...`).
 
 ---
 

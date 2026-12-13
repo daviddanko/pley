@@ -4,6 +4,7 @@
     python -m pley pair       pair with the Apple TV (PIN shown on the TV)
     python -m pley check      test the Apple TV connection
     python -m pley play "the office" play from the command line and wait for the result
+    python -m pley play "youtube"    open an Apple TV app by its name
     python -m pley match "the office" show what would play, without touching the TV
 """
 import asyncio
@@ -57,7 +58,10 @@ async def serve(cfg):
         log.error("%s", e)
     except Exception as e:
         log.warning("Apple TV check failed: %s: %s", type(e).__name__, e)
-    runner = web.AppRunner(App(cfg, library, paired).build())
+    app = App(cfg, library, paired)
+    if paired:
+        await app.load_apps()
+    runner = web.AppRunner(app.build())
     await runner.setup()
     await web.TCPSite(runner, "0.0.0.0", cfg.port).start()
     logging.getLogger("pley").info("Listening on port %d", cfg.port)
@@ -65,17 +69,27 @@ async def serve(cfg):
 
 
 async def cli_play(cfg, prompt, touch_tv):
-    from . import appletv
+    from . import appletv, matcher
     from .library import Library
     from .server import resolve
 
     library = await asyncio.to_thread(Library, cfg)
     await asyncio.to_thread(library.refresh)
-    ok, message, rating_key = await resolve(library, prompt)
+    async def find_app(text):
+        try:
+            return matcher.find_app(await appletv.installed_apps(cfg), text)
+        except Exception as e:
+            print(f"Could not list the Apple TV's apps: {appletv.describe(e)}", file=sys.stderr)
+            return None
+
+    ok, message, target = await resolve(library, prompt, find_app)
     if ok and touch_tv:
-        if not await appletv.play(cfg, library, rating_key):
+        if target.kind == "app":
+            if not await appletv.open_app(cfg, library, target.id):
+                ok, message = False, "I couldn't open it on the TV."
+        elif not await appletv.play(cfg, library, target.id):
             ok, message = False, "I opened it on the TV but couldn't confirm it started playing."
-    print(message if touch_tv or not ok else f"{message} (ratingKey {rating_key}, TV not touched)")
+    print(message if touch_tv or not ok else f"{message} ({target.kind} {target.id}, TV not touched)")
     return 0 if ok else 1
 
 

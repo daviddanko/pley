@@ -11,7 +11,7 @@ NUMBER_WORDS = {
 }
 ROMAN = {"i": "1", "ii": "2", "iii": "3", "iv": "4", "v": "5", "vi": "6",
          "vii": "7", "viii": "8", "ix": "9", "x": "10"}
-FILLER = re.compile(r"^(?:please\s+)?(?:play|watch|start|put on|resume|continue)\s+", re.I)
+FILLER = re.compile(r"^(?:please\s+)?(?:play|watch|start|put on|resume|continue|open|launch)\s+", re.I)
 TRAILING_YEAR = re.compile(r"^(.*?)\s*(?:from\s+|\(\s*)?((?:19|20)\d\d)\s*\)?$")
 
 
@@ -44,16 +44,31 @@ def parse_prompt(prompt):
 def find(entries, prompt):
     """entries: iterable of (title, year, payload). Returns the payloads that match exactly.
 
+    A prompt starting with a filler word ("play", "open") matches with or without it.
     A title that itself ends in a year (e.g. "Wonder Woman 1984") still matches when the
     whole prompt equals it, so the year split is only tried when the full prompt finds nothing.
     """
     entries = list(entries)
-    whole = norm(FILLER.sub("", prompt.strip()).strip(" .!?"))
-    hits = [p for t, y, p in entries if norm(t) == whole]
-    if hits:
-        return hits
+    # The prompt as said comes first, so "Open Range" isn't read as "open" + "Range".
+    for whole in (norm(prompt.strip(" .!?")), norm(FILLER.sub("", prompt.strip()).strip(" .!?"))):
+        hits = [p for t, y, p in entries if norm(t) == whole]
+        if hits:
+            return hits
     title, year = parse_prompt(prompt)
     if year is None:
         return []
     want = norm(title)
     return [p for t, y, p in entries if norm(t) == want and y == year]
+
+
+def find_app(apps, prompt):
+    """apps: iterable of (name, bundle id). The one app whose name equals the prompt, or None.
+
+    "YouTube", "open YouTube" and "the YouTube app" all match the app named YouTube, and a
+    web address matches its name ("voyo.sk" or "voyo dot sk" opens Voyo).
+    """
+    text = norm(FILLER.sub("", prompt.strip()).strip(" .!?"))
+    text = re.sub(r"\s+app$", "", text)
+    wants = {text, re.sub(r"\s+(?:dot\s+)?(?:sk|cz|com|tv)$", "", text)}
+    hits = [(name, bid) for name, bid in apps if norm(name) in wants]
+    return hits[0] if len(hits) == 1 else None

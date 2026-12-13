@@ -1,6 +1,6 @@
 import asyncio
 
-from pley.server import resolve
+from pley.server import Target, resolve
 
 
 class FakeLibrary:
@@ -18,12 +18,17 @@ class FakeLibrary:
         return self.session
 
 
+async def find_app(prompt):
+    return ("YouTube", "com.google.ios.youtube") if prompt in ("youtube", "twin peaks") else None
+
+
 def run(library, prompt):
-    return asyncio.run(resolve(library, prompt))
+    return asyncio.run(resolve(library, prompt, find_app))
 
 
 def test_plays_when_tv_is_free():
-    assert run(FakeLibrary(), "twin peaks") == (True, "Playing Twin Peaks, season 2 episode 4.", "12")
+    assert run(FakeLibrary(), "twin peaks") == (
+        True, "Playing Twin Peaks, season 2 episode 4.", Target("plex", "12"))
 
 
 def test_never_plays_over_something_else():
@@ -36,3 +41,13 @@ def test_never_plays_over_something_else():
 
 def test_unknown_title():
     assert run(FakeLibrary(), "interstellar")[0] is False
+
+
+def test_opens_an_app_when_no_title_matches():
+    assert run(FakeLibrary(), "youtube") == (True, "Opening YouTube.", Target("app", "com.google.ios.youtube"))
+
+
+def test_never_opens_an_app_over_something_playing():
+    busy = {"type": "movie", "title": "Heat", "Player": {"state": "playing"}}
+    assert run(FakeLibrary(busy), "youtube") == (
+        False, "Heat is already playing on the TV. Stop it first, then ask again.", None)

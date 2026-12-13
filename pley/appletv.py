@@ -1,4 +1,4 @@
-"""Drive the Apple TV over the Companion protocol (pyatv): wake, open a Plex link, press select."""
+"""Drive the Apple TV over the Companion protocol (pyatv): wake, open a Plex link or an app, press select."""
 import asyncio
 import logging
 import os
@@ -68,15 +68,7 @@ async def play(cfg, library, rating_key, tries=2):
     step = lambda msg: log.info("[%4.1fs] %s", time.monotonic() - t0, msg)
     url = deep_link(library.machine_id, rating_key)
     try:
-        woke = atv.power.power_state != PowerState.On
-        if woke:
-            await atv.power.turn_on()
-            for _ in range(30):
-                if atv.power.power_state == PowerState.On:
-                    break
-                await asyncio.sleep(0.5)
-            step(f"woke the Apple TV ({atv.power.power_state.name})")
-            await asyncio.sleep(2)
+        woke = await _wake(atv, step)
         if await asyncio.to_thread(library.apple_tv_session):
             # Never stop or interrupt anything: the caller checks this before answering.
             step("something is already playing on the Apple TV; doing nothing")
@@ -100,6 +92,46 @@ async def play(cfg, library, rating_key, tries=2):
                 return False
             step("nothing playing yet")
         return False
+    finally:
+        atv.close()
+
+
+async def _wake(atv, step):
+    """Turn the Apple TV on if it's off (the TV follows over HDMI-CEC). True if it was off."""
+    if atv.power.power_state == PowerState.On:
+        return False
+    await atv.power.turn_on()
+    for _ in range(30):
+        if atv.power.power_state == PowerState.On:
+            break
+        await asyncio.sleep(0.5)
+    step(f"woke the Apple TV ({atv.power.power_state.name})")
+    await asyncio.sleep(2)
+    return True
+
+
+async def installed_apps(cfg):
+    """[(name, bundle id)] of the apps on the Apple TV's home screen."""
+    atv = await _connect(cfg, await _storage(cfg))
+    try:
+        return [(app.name, app.identifier) for app in await atv.apps.app_list()]
+    finally:
+        atv.close()
+
+
+async def open_app(cfg, library, bundle_id):
+    """Wake the Apple TV and open an app. False, touching nothing, if Plex is playing on it."""
+    atv = await _connect(cfg, await _storage(cfg))
+    t0 = time.monotonic()
+    step = lambda msg: log.info("[%4.1fs] %s", time.monotonic() - t0, msg)
+    try:
+        await _wake(atv, step)
+        if await asyncio.to_thread(library.apple_tv_session):
+            step("something is already playing on the Apple TV; doing nothing")
+            return False
+        await atv.apps.launch_app(bundle_id)
+        step(f"opened {bundle_id}")
+        return True
     finally:
         atv.close()
 
