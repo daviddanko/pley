@@ -67,6 +67,8 @@ async def play(cfg, library, rating_key, tries=2):
     t0 = time.monotonic()
     step = lambda msg: log.info("[%4.1fs] %s", time.monotonic() - t0, msg)
     url = deep_link(library.machine_id, rating_key)
+    saved = await asyncio.to_thread(library.plex.item, rating_key)
+    saved = int((saved or {}).get("viewOffset") or 0)
     try:
         woke = await _wake(atv, step)
         if await asyncio.to_thread(library.apple_tv_session):
@@ -84,8 +86,12 @@ async def play(cfg, library, rating_key, tries=2):
             await asyncio.sleep(delay)
             await atv.remote_control.select()
             step("pressed select")
-            if await _wait_playing(library, rating_key, 10 if attempt < tries else 12):
-                step("playing")
+            session = await _wait_playing(library, rating_key, 10 if attempt < tries else 12)
+            if session:
+                at = int(session.get("viewOffset") or 0)
+                step(f"playing at {clock(at)}")
+                if started_over(saved, at):
+                    log.warning("Started from the beginning instead of resuming at %s", clock(saved))
                 return True
             if await asyncio.to_thread(library.apple_tv_session):
                 step("something else is playing; not pressing again")
@@ -137,12 +143,25 @@ async def open_app(cfg, library, bundle_id):
 
 
 async def _wait_playing(library, rating_key, seconds):
+    """The Apple TV's Plex session for the item once it shows up, or None."""
     end = time.monotonic() + seconds
     while time.monotonic() < end:
-        if await asyncio.to_thread(library.apple_tv_session, rating_key):
-            return True
+        session = await asyncio.to_thread(library.apple_tv_session, rating_key)
+        if session:
+            return session
         await asyncio.sleep(1)
-    return False
+    return None
+
+
+def clock(ms):
+    """Milliseconds as h:mm:ss."""
+    s = ms // 1000
+    return f"{s // 3600}:{s // 60 % 60:02d}:{s % 60:02d}"
+
+
+def started_over(saved_ms, playing_ms):
+    """True if there was a saved position worth resuming but playback began near the start."""
+    return saved_ms > 60_000 and playing_ms < min(30_000, saved_ms - 60_000)
 
 
 def describe(exc):

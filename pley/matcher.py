@@ -61,14 +61,23 @@ def find(entries, prompt):
     return [p for t, y, p in entries if norm(t) == want and y == year]
 
 
+APP_SUFFIX = re.compile(r"\s+(?:app|(?:dot\s+)?(?:sk|cz|com|tv))$")
+
+
+def app_name(text):
+    """An app name as said or as shown: 'the YouTube app' -> 'youtube', 'Voyo.sk' -> 'voyo', 'Disney+' -> 'disney plus'."""
+    text = FILLER.sub("", text.strip()).strip(" .!?").replace("+", " plus ")
+    return APP_SUFFIX.sub("", norm(text))
+
+
 def find_app(apps, prompt):
     """apps: iterable of (name, bundle id). The one app whose name equals the prompt, or None.
 
-    "YouTube", "open YouTube" and "the YouTube app" all match the app named YouTube, and a
-    web address matches its name ("voyo.sk" or "voyo dot sk" opens Voyo).
+    A trailing "app" or web domain doesn't count on either side, so "Voyo", "voyo dot sk" and
+    "open Voyo" all open the app named "Voyo.sk", and "YouTube app" opens YouTube.
     """
-    text = norm(FILLER.sub("", prompt.strip()).strip(" .!?"))
-    text = re.sub(r"\s+app$", "", text)
-    wants = {text, re.sub(r"\s+(?:dot\s+)?(?:sk|cz|com|tv)$", "", text)}
-    hits = [(name, bid) for name, bid in apps if norm(name) in wants]
+    want = app_name(prompt)
+    if not want:
+        return None
+    hits = [(name, bid) for name, bid in apps if app_name(name) == want]
     return hits[0] if len(hits) == 1 else None

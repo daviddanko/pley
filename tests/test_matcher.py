@@ -50,13 +50,18 @@ def test_year_disambiguation():
     assert find(LIB, "the thing 1999") == []
 
 
-APPS = [("YouTube", "com.google.ios.youtube"), ("VOYO", "sk.voyo.tv"), ("TV", "com.apple.TVWatchList")]
+APPS = [("YouTube", "com.google.ios.youtube"), ("Voyo.sk", "sk.voyo.tv"), ("TV", "com.apple.TVWatchList"),
+        ("Disney+", "com.disney.disneyplus"), ("HBO Max", "com.wbd.stream")]
 
 
 def test_app_by_name():
     for prompt in ("YouTube", "youtube", "open YouTube", "the YouTube app", "voyo", "Voyo.sk", "voyo dot sk"):
         assert find_app(APPS, prompt) is not None, prompt
     assert find_app(APPS, "voyo.sk")[1] == "sk.voyo.tv"
+    assert find_app(APPS, "Voyo") == ("Voyo.sk", "sk.voyo.tv")
+    assert find_app(APPS, "TV")[1] == "com.apple.TVWatchList"
+    assert find_app(APPS, "Disney plus")[1] == "com.disney.disneyplus"
+    assert find_app(APPS, "HBO max")[1] == "com.wbd.stream"
 
 
 def test_app_needs_the_whole_name():
