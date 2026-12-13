@@ -106,7 +106,7 @@ docker compose run --rm pley check
 
 You only need to pair again if:
 - you delete `/config/pyatv.conf` or point `/config` at a different folder
-- you remove pley under **Settings → Remotes and Devices** on the Apple TV, or reset the Apple TV
+- you remove **Pley** under **Settings → Remotes and Devices** on the Apple TV, or reset the Apple TV
 - you change `APPLE_TV_HOST` to another Apple TV
 
 If pley isn't paired, it never touches the TV: Siri says *"pley isn't paired with your Apple TV yet"* and the log shows the command to run. After pairing, restart pley with `docker compose restart pley`.

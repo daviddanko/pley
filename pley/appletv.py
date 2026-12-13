@@ -121,7 +121,7 @@ async def pair(cfg):
         raise SystemExit(f"Apple TV not found at {cfg.apple_tv_host}")
     conf = confs[0]
     print(f"Found {conf.name} ({conf.device_info.model_str}). Starting pairing...")
-    pairing = await pyatv.pair(conf, Protocol.Companion, loop, storage=storage, name="pley")
+    pairing = await pyatv.pair(conf, Protocol.Companion, loop, storage=storage, name="Pley")
     try:
         await pairing.begin()
         pin = await asyncio.to_thread(input, "Enter the PIN shown on the TV: ")
