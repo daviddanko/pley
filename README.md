@@ -44,7 +44,7 @@ Plex for Apple TV (2026.x, the new Plex experience) no longer offers *Advertise 
 - **Only your Apple TV** — other players on the same Plex account are never looked at or touched
 - **Same title, different year** — "The Thing" in two versions? Siri asks you to say "The Thing 1982"
 - **Fast answer for Siri** — replies before the TV is done, so Siri doesn't time out
-- **Logs** — `GET /logs` shows what happened, step by step with timings
+- **Logs** — `GET /logs` shows what happened, step by step with timings; files in `/config/logs` are kept for 30 days
 
 ---
 
@@ -122,7 +122,7 @@ curl -s -X POST http://your-pley:4010/api/play \
   - `"wait": true` — answer only after playback is confirmed (can take longer than Siri waits)
   - `GET /api/play?prompt=the+office` works too
 - `GET /health` — `OK`
-- `GET /logs` — recent log lines
+- `GET /logs` — recent log lines (all logs are also written to `/config/logs/pley.log`, one file per day, kept 30 days)
 
 If `API_KEY` is set, send it as the `X-Api-Key` header (or `?api_key=`) on `/api/play` and `/logs`.
 
@@ -141,6 +141,7 @@ If `API_KEY` is set, send it as the `X-Api-Key` header (or `?api_key=`) on `/api
 | `WAKE_DELAY` | No | `3` | Extra seconds when the Apple TV was just woken |
 | `LIBRARY_REFRESH_MINUTES` | No | `15` | How often the title index is reloaded (it also reloads when a title isn't found) |
 | `LOG_LEVEL` | No | `info` | `debug` for more detail |
+| `LOG_RETENTION_DAYS` | No | `30` | Days of log files to keep in `/config/logs` (one file per day) |
 | `TZ` | No | `UTC` | Timezone for logs |
 
 ---
@@ -182,6 +183,7 @@ Tips:
 
 ## Troubleshooting
 
+- **"pley isn't paired with your Apple TV yet"** — run `docker compose run --rm pley pair` (TV on), then `docker compose restart pley`. Make sure the `/config` volume is the same one the running container uses.
 - **"Apple TV not found"** — check `APPLE_TV_HOST` and that the container uses `network_mode: host`.
 - **Pairing errors** — remove `/config/pyatv.conf` and run `pair` again. pley pins `srptools` 1.x because 2.x breaks pyatv pairing.
 - **Opens the item but doesn't play** — see `/logs`. If the Plex app was fully closed it can need longer to start; raise `SELECT_DELAY` / `WAKE_DELAY` a little.

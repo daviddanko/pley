@@ -44,9 +44,10 @@ async def resolve(library, prompt):
 
 
 class App:
-    def __init__(self, cfg, library):
+    def __init__(self, cfg, library, paired=True):
         self.cfg = cfg
         self.library = library
+        self.paired = paired
         self.lock = asyncio.Lock()
         self.tasks = set()
 
@@ -60,6 +61,10 @@ class App:
         async with self.lock:
             try:
                 ok = await appletv.play(self.cfg, self.library, rating_key)
+            except appletv.NotPaired as e:
+                self.paired = False
+                log.error("%s", e)
+                return False
             except Exception as e:
                 log.error("Playback of %s failed: %s: %s", label, type(e).__name__, e)
                 return False
@@ -84,6 +89,15 @@ class App:
         if not ok:
             log.info("No play: %s", message)
             return web.json_response({"ok": False, "message": message})
+        if not self.paired:
+            try:
+                self.paired = await appletv.is_paired(self.cfg)
+            except Exception as e:
+                log.error("Apple TV check failed: %s", e)
+            if not self.paired:
+                log.error("Not playing: pley is not paired with the Apple TV; %s", appletv.PAIR_HINT)
+                return web.json_response(
+                    {"ok": False, "message": "pley isn't paired with your Apple TV yet."})
         if dry:
             return web.json_response({"ok": True, "message": message, "dry": True, "ratingKey": rating_key})
         if wait:

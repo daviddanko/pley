@@ -24,6 +24,7 @@ class Config:
         self.wake_delay = float(_get("WAKE_DELAY", "3"))
         self.library_refresh = int(_get("LIBRARY_REFRESH_MINUTES", "15"))
         self.log_level = _get("LOG_LEVEL", "info").upper()
+        self.log_retention_days = int(_get("LOG_RETENTION_DAYS", "30"))
 
     @property
     def pyatv_storage(self):

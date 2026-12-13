@@ -8,6 +8,8 @@
 """
 import asyncio
 import logging
+import logging.handlers
+import os
 import sys
 
 from .config import Config
@@ -19,7 +21,17 @@ def setup_logging(cfg):
     fmt = logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s", "%Y-%m-%d %H:%M:%S")
     root = logging.getLogger()
     root.setLevel(cfg.log_level)
-    for handler in (logging.StreamHandler(sys.stdout), MemoryLog()):
+    handlers = [logging.StreamHandler(sys.stdout), MemoryLog()]
+    try:
+        log_dir = os.path.join(cfg.config_dir, "logs")
+        os.makedirs(log_dir, exist_ok=True)
+        # A new file every midnight (pley.log.2026-12-13); files older than the retention go away.
+        handlers.append(logging.handlers.TimedRotatingFileHandler(
+            os.path.join(log_dir, "pley.log"), when="midnight",
+            backupCount=cfg.log_retention_days, encoding="utf-8"))
+    except OSError as e:
+        print(f"pley: not writing a log file ({e})", file=sys.stderr)
+    for handler in handlers:
         handler.setFormatter(fmt)
         root.addHandler(handler)
     for noisy in ("aiohttp.access", "urllib3", "pyatv"):
@@ -34,14 +46,18 @@ async def serve(cfg):
 
     library = await asyncio.to_thread(Library, cfg)
     await asyncio.to_thread(library.refresh)
+    from . import appletv
+    log = logging.getLogger("pley")
+    paired = True
     try:
-        from . import appletv
         state = await appletv.check(cfg)
-        logging.getLogger("pley").info("Apple TV at %s reachable (power %s)", cfg.apple_tv_host, state)
+        log.info("Apple TV at %s reachable and paired (power %s)", cfg.apple_tv_host, state)
+    except appletv.NotPaired as e:
+        paired = False
+        log.error("%s", e)
     except Exception as e:
-        logging.getLogger("pley").warning(
-            "Apple TV check failed: %s. Did you run 'pair'? (%s)", e, type(e).__name__)
-    runner = web.AppRunner(App(cfg, library).build())
+        log.warning("Apple TV check failed: %s: %s", type(e).__name__, e)
+    runner = web.AppRunner(App(cfg, library, paired).build())
     await runner.setup()
     await web.TCPSite(runner, "0.0.0.0", cfg.port).start()
     logging.getLogger("pley").info("Listening on port %d", cfg.port)
@@ -78,7 +94,11 @@ def main():
         asyncio.run(appletv.pair(cfg))
     elif cmd == "check":
         from . import appletv
-        print(f"Apple TV reachable and paired, power {asyncio.run(appletv.check(cfg))}")
+        try:
+            print(f"Apple TV reachable and paired, power {asyncio.run(appletv.check(cfg))}")
+        except appletv.NotPaired as e:
+            print(e)
+            return 1
     elif cmd in ("play", "match") and len(args) == 2:
         return asyncio.run(cli_play(cfg, args[1], touch_tv=cmd == "play"))
     else:

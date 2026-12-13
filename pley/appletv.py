@@ -9,6 +9,11 @@ from pyatv.const import PowerState, Protocol
 from pyatv.storage.file_storage import FileStorage
 
 log = logging.getLogger("pley.appletv")
+PAIR_HINT = "run: docker compose run --rm pley pair"
+
+
+class NotPaired(RuntimeError):
+    pass
 
 
 def deep_link(machine_id, rating_key):
@@ -23,12 +28,30 @@ async def _storage(cfg):
     return storage
 
 
-async def _connect(cfg, storage):
+async def _scan(cfg, storage):
     loop = asyncio.get_running_loop()
     confs = await pyatv.scan(loop, hosts=[cfg.apple_tv_host], storage=storage, timeout=5)
     if not confs:
         raise RuntimeError(f"Apple TV not found at {cfg.apple_tv_host}")
-    return await pyatv.connect(confs[0], loop, storage=storage)
+    conf = confs[0]
+    service = conf.get_service(Protocol.Companion)
+    if service is None or not service.credentials:
+        raise NotPaired(f"pley is not paired with the Apple TV at {cfg.apple_tv_host}; {PAIR_HINT}")
+    return conf
+
+
+async def _connect(cfg, storage):
+    conf = await _scan(cfg, storage)
+    return await pyatv.connect(conf, asyncio.get_running_loop(), storage=storage)
+
+
+async def is_paired(cfg):
+    """True if a Companion pairing for the Apple TV is stored. Raises if it can't be reached."""
+    try:
+        await _scan(cfg, await _storage(cfg))
+        return True
+    except NotPaired:
+        return False
 
 
 async def play(cfg, library, rating_key, tries=2):
