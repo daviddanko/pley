@@ -1,5 +1,4 @@
 pyatv==0.18.0
 # srptools 2.x made an argument keyword-only and breaks pyatv's pairing.
 srptools==1.0.1
-PlexAPI==4.18.3
 aiohttp==3.14.5

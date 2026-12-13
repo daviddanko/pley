@@ -30,17 +30,17 @@ async def resolve(library, prompt):
     if not hits:
         return False, f"I couldn't find {prompt} in your library.", None
     if len(hits) > 1:
-        names = [f"{h.title} from {h.year}" for h in hits]
+        names = [f"{h['title']} from {h.get('year')}" for h in hits]
         return False, f"I found {speak_list(names)}. Say the title with the year.", None
     item, reply = await asyncio.to_thread(library.target, hits[0])
     if item is None:
         return False, reply, None
     busy = await asyncio.to_thread(library.apple_tv_session)
     if busy is not None:
-        what = busy.grandparentTitle if busy.type == "episode" else busy.title
-        state = "paused" if busy.player.state == "paused" else "playing"
+        what = busy.get("grandparentTitle") if busy.get("type") == "episode" else busy.get("title")
+        state = "paused" if (busy.get("Player") or {}).get("state") == "paused" else "playing"
         return False, f"{what} is already {state} on the TV. Stop it first, then ask again.", None
-    return True, reply, item.ratingKey
+    return True, reply, item["ratingKey"]
 
 
 class App:

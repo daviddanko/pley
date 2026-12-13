@@ -1,11 +1,13 @@
-"""The Plex library: a cached title index plus live lookups for what to play."""
+"""The Plex library: a cached title index plus live lookups for what to play.
+
+Items are plain dicts as Plex's JSON API returns them (title, year, type, ratingKey, ...).
+"""
 import logging
 import threading
 import time
 
-from plexapi.server import PlexServer
-
 from . import matcher
+from .plex import Plex
 
 log = logging.getLogger("pley.library")
 
@@ -13,20 +15,21 @@ log = logging.getLogger("pley.library")
 class Library:
     def __init__(self, cfg):
         self.cfg = cfg
-        self.server = PlexServer(cfg.plex_url, cfg.plex_token, timeout=15)
-        self.machine_id = self.server.machineIdentifier
+        self.plex = Plex(cfg.plex_url, cfg.plex_token)
+        info = self.plex.server_info()
+        self.machine_id = info["machineIdentifier"]
         self._entries = []
         self._loaded_at = 0.0
         self._lock = threading.Lock()
-        log.info("Connected to Plex server %r (%s)", self.server.friendlyName, self.server.version)
+        log.info("Connected to Plex server %r (%s)", info.get("friendlyName"), info.get("version"))
 
     def refresh(self):
         entries = []
-        for section in self.server.library.sections():
-            if section.type not in ("movie", "show"):
+        for section in self.plex.sections():
+            if section.get("type") not in ("movie", "show"):
                 continue
-            for item in section.all():
-                entries.append((item.title, item.year, (item.ratingKey, item.type)))
+            for item in self.plex.section_items(section["key"]):
+                entries.append((item.get("title", ""), item.get("year"), item["ratingKey"]))
         with self._lock:
             self._entries = entries
             self._loaded_at = time.time()
@@ -44,18 +47,17 @@ class Library:
             # Maybe it was added since the last refresh.
             self.refresh()
             hits = matcher.find(self._entries, prompt)
-        return [self.server.fetchItem(key) for key, _type in hits]
+        return [item for item in map(self.plex.item, hits) if item]
 
     def target(self, item):
         """(thing to open, spoken reply). thing is None when there is nothing to play."""
-        if item.type == "movie":
-            if item.viewOffset:
-                return item, f"Resuming {item.title}."
-            return item, f"Playing {item.title}."
-        ep = item.onDeck() or next(iter(item.unwatched()), None)
+        title = item["title"]
+        if item["type"] == "movie":
+            return item, (f"Resuming {title}." if item.get("viewOffset") else f"Playing {title}.")
+        ep = self.plex.on_deck(item["ratingKey"]) or self.plex.first_unwatched(item["ratingKey"])
         if ep is None:
-            return None, f"You've watched all of {item.title}."
-        return ep, f"Playing {item.title}, season {ep.seasonNumber} episode {ep.episodeNumber}."
+            return None, f"You've watched all of {title}."
+        return ep, f"Playing {title}, season {ep.get('parentIndex')} episode {ep.get('index')}."
 
     def apple_tv_session(self, rating_key=None):
         """This Apple TV's current Plex session (optionally only for one item), or None.
@@ -63,8 +65,8 @@ class Library:
         Matched by the player's IP address, so other players on the same Plex account
         (another Apple TV, a phone, a friend's TV) are never looked at.
         """
-        for s in self.server.sessions():
-            if s.player.address == self.cfg.apple_tv_host:
-                if rating_key is None or str(s.ratingKey) == str(rating_key):
+        for s in self.plex.sessions():
+            if (s.get("Player") or {}).get("address") == self.cfg.apple_tv_host:
+                if rating_key is None or str(s.get("ratingKey")) == str(rating_key):
                     return s
         return None
