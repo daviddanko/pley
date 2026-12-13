@@ -5,6 +5,7 @@ import os
 import time
 
 import pyatv
+from pyatv import exceptions
 from pyatv.const import PowerState, Protocol
 from pyatv.storage.file_storage import FileStorage
 
@@ -112,23 +113,69 @@ async def _wait_playing(library, rating_key, seconds):
     return False
 
 
+def describe(exc):
+    """Name what actually went wrong: pyatv often wraps a timeout or socket error without a message."""
+    seen = []
+    while exc is not None and exc not in seen:
+        seen.append(exc)
+        exc = exc.__cause__ or exc.__context__
+    for e in reversed(seen):
+        if isinstance(e, (TimeoutError, asyncio.TimeoutError)):
+            return "the Apple TV did not answer in time (timeout)"
+        if isinstance(e, ConnectionRefusedError):
+            return "the Apple TV refused the connection"
+        if isinstance(e, OSError) and e.strerror:
+            return f"network error: {e.strerror}"
+    root = seen[-1] if seen else None
+    return f"{type(root).__name__}: {root}" if root is not None and str(root) else type(root).__name__
+
+
 async def pair(cfg):
-    """Interactive Companion pairing: a PIN appears on the TV, type it here."""
+    """Interactive Companion pairing: a PIN appears on the TV, type it here.
+
+    Any pairing stored before is ignored and replaced once the new one succeeds: if the TV has
+    forgotten pley, the old keys would make the TV silently ignore the pairing request.
+    """
     storage = await _storage(cfg)
     loop = asyncio.get_running_loop()
     confs = await pyatv.scan(loop, hosts=[cfg.apple_tv_host], storage=storage, timeout=5)
     if not confs:
-        raise SystemExit(f"Apple TV not found at {cfg.apple_tv_host}")
+        raise SystemExit(
+            f"No Apple TV found at {cfg.apple_tv_host}. Check APPLE_TV_HOST and that the Apple TV is on "
+            "and on the same network as pley.")
     conf = confs[0]
+    service = conf.get_service(Protocol.Companion)
+    if service is None:
+        raise SystemExit(f"{conf.name} at {cfg.apple_tv_host} doesn't offer the Companion protocol pley needs.")
     print(f"Found {conf.name} ({conf.device_info.model_str}). Starting pairing...")
+    if service.credentials:
+        print("Replacing the pairing saved before.")
+        service.credentials = None
     pairing = await pyatv.pair(conf, Protocol.Companion, loop, storage=storage, name="Pley")
     try:
-        await pairing.begin()
-        pin = await asyncio.to_thread(input, "Enter the PIN shown on the TV: ")
-        pairing.pin(int(pin.strip()))
-        await pairing.finish()
+        try:
+            await pairing.begin()
+        except (exceptions.PairingError, exceptions.ConnectionFailedError, OSError, TimeoutError) as e:
+            raise SystemExit(
+                f"Pairing could not start: {describe(e)}.\n"
+                "Wake the Apple TV so its home screen is showing and try again. If it still fails, on the "
+                "Apple TV set Settings > AirPlay and HomeKit > Allow Access to \"Everyone on the same "
+                "network\".") from None
+        pin = (await asyncio.to_thread(input, "Enter the PIN shown on the TV: ")).strip()
+        if not (pin.isdigit() and len(pin) == 4):
+            raise SystemExit(f"\"{pin}\" isn't the 4-digit PIN from the TV. Run pair again for a new PIN.")
+        pairing.pin(int(pin))
+        try:
+            await pairing.finish()
+        except (exceptions.PairingError, exceptions.AuthenticationError) as e:
+            raise SystemExit(
+                f"The Apple TV rejected the PIN ({describe(e)}). It may be mistyped or expired: "
+                "run pair again for a new PIN.") from None
+        except (exceptions.ConnectionFailedError, OSError, TimeoutError) as e:
+            raise SystemExit(f"Lost the connection to the Apple TV while pairing: {describe(e)}. "
+                             "Run pair again.") from None
         if not pairing.has_paired:
-            raise SystemExit("Pairing failed. Try again.")
+            raise SystemExit("The Apple TV didn't confirm the pairing. Run pair again.")
     finally:
         await pairing.close()
     await storage.save()

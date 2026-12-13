@@ -96,7 +96,7 @@ With the TV on, run this next to your compose file:
 docker compose run --rm pley pair
 ```
 
-Type the PIN shown on the TV. The pairing is saved in `/config/pyatv.conf` and survives restarts and updates.
+Type the PIN shown on the TV. The pairing is saved in `/config/pyatv.conf` and survives restarts and updates. Running `pair` again replaces the saved pairing, so there is nothing to delete first.
 
 Check it any time:
 
