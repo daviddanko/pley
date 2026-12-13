@@ -1,7 +1,6 @@
 services:
   pley:
-    build: .
-    image: pley:latest
+    image: daviddanko/pley:latest
     container_name: pley
     restart: unless-stopped
     # Host networking so the container can reach the Apple TV on your LAN.

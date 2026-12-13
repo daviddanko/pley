@@ -64,31 +64,31 @@ Tested with: Apple TV 4K (AppleTV18,1), tvOS 27.2, Plex for Apple TV 2026.24.0, 
 
 ## Setup
 
-### 1. Get it and edit the compose file
+### 1. Compose file
 
-```bash
-git clone https://github.com/daviddanko/pley.git && cd pley
-```
-
-Set your values in `docker-compose.yml`:
+Add pley to your `docker-compose.yml`:
 
 ```yaml
 services:
   pley:
-    build: .
-    image: pley:latest
+    image: daviddanko/pley:latest
     container_name: pley
     restart: unless-stopped
-    network_mode: host
+    network_mode: host          # needed to reach the Apple TV on your LAN
     environment:
+      # --- Required ---
       - PLEX_URL=http://192.168.1.10:32400
       - PLEX_TOKEN=your_plex_token
       - APPLE_TV_HOST=192.168.1.20
-      - TZ=Europe/London
+      # --- Optional ---
       # - API_KEY=pick_a_secret
+      # - PORT=4010
+      - TZ=Europe/London
     volumes:
-      - ./config:/config
+      - /path/to/config/pley:/config
 ```
+
+With host networking pley listens on port `4010` of the host (change it with `PORT`). Put it behind your reverse proxy if you want a name like `https://pley.yourdomain.com`.
 
 ### 2. Pair with the Apple TV (once)
 
@@ -96,14 +96,18 @@ services:
 docker compose run --rm pley pair
 ```
 
+Have the TV on.
+
 A 4-digit PIN appears on the TV. Type it in. The pairing is saved in `/config/pyatv.conf`.
 Check it any time with `docker compose run --rm pley check`.
 
 ### 3. Start it
 
 ```bash
-docker compose up -d --build
+docker compose up -d pley
 ```
+
+Update later with `docker compose pull pley && docker compose up -d pley`.
 
 Try it without touching the TV:
 
@@ -186,3 +190,14 @@ Tips:
 - **Pairing errors** — remove `/config/pyatv.conf` and run `pair` again. pley pins `srptools` 1.x because 2.x breaks pyatv pairing.
 - **Opens the item but doesn't play** — see `/logs`. If the Plex app was fully closed it can need longer to start; raise `SELECT_DELAY` / `WAKE_DELAY` a little.
 - **"… is already playing on the TV"** — by design: stop what's playing first.
+
+---
+
+## Building it yourself
+
+```bash
+git clone https://github.com/daviddanko/pley.git && cd pley
+docker build -t pley:latest .
+```
+
+Run the tests with `pip install -r requirements.txt pytest && pytest`.
