@@ -9,11 +9,11 @@
 """
 import asyncio
 import logging
-import logging.handlers
 import os
 import sys
 
 from .config import Config
+from .logfile import PruningFileHandler
 
 
 def setup_logging(cfg):
@@ -26,10 +26,9 @@ def setup_logging(cfg):
     try:
         log_dir = os.path.join(cfg.config_dir, "logs")
         os.makedirs(log_dir, exist_ok=True)
-        # A new file every midnight (pley.log.2026-12-13); files older than the retention go away.
-        handlers.append(logging.handlers.TimedRotatingFileHandler(
-            os.path.join(log_dir, "pley.log"), when="midnight",
-            backupCount=cfg.log_retention_days, encoding="utf-8"))
+        # One file; lines older than the retention are dropped once a day.
+        handlers.append(PruningFileHandler(
+            os.path.join(log_dir, "pley.log"), retention_days=cfg.log_retention_days))
     except OSError as e:
         print(f"pley: not writing a log file ({e})", file=sys.stderr)
     for handler in handlers:

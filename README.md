@@ -138,7 +138,7 @@ curl -s -X POST http://your-pley:4010/api/play \
   - `GET /api/play?prompt=the+office` works too
   - an app's name (`{"prompt": "youtube"}`) → `{"ok": true, "message": "Opening YouTube."}`
 - `GET /health` — `OK`
-- `GET /logs` — recent log lines (all logs are also written to `/config/logs/pley.log`, one file per day, kept 30 days)
+- `GET /logs` — recent log lines (all logs are also written to `/config/logs/pley.log`, a single file holding the last 30 days)
 
 If `API_KEY` is set, send it as the `X-Api-Key` header (or `?api_key=`) on `/api/play` and `/logs`.
 
@@ -157,7 +157,7 @@ If `API_KEY` is set, send it as the `X-Api-Key` header (or `?api_key=`) on `/api
 | `WAKE_DELAY` | No | `3` | Extra seconds when the Apple TV was just woken |
 | `LIBRARY_REFRESH_MINUTES` | No | `15` | How often the title index is reloaded (it also reloads when a title isn't found) |
 | `LOG_LEVEL` | No | `info` | `debug` for more detail |
-| `LOG_RETENTION_DAYS` | No | `30` | Days of log files to keep in `/config/logs` (one file per day) |
+| `LOG_RETENTION_DAYS` | No | `30` | Days of log lines to keep in `/config/logs/pley.log` |
 | `TZ` | No | `UTC` | Timezone for logs |
 
 ---
