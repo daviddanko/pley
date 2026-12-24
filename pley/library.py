@@ -43,11 +43,26 @@ class Library:
         if self._stale(self.cfg.library_refresh * 60):
             self.refresh()
         hits = matcher.find(self._entries, prompt)
+        # A real title wins, so a movie called "The Last Movie" can still be asked for.
+        kind = None if hits else matcher.latest_kind(prompt)
+        if kind:
+            item = self.latest(kind)
+            return [item] if item else []
         if not hits and self._stale(60):
             # Maybe it was added since the last refresh.
             self.refresh()
             hits = matcher.find(self._entries, prompt)
         return [item for item in map(self.plex.item, hits) if item]
+
+    def latest(self, kind):
+        """The last added movie, or the show that last got a new episode. None if there is none."""
+        item_type = 1 if kind == "movie" else 4
+        found = [self.plex.last_added(s["key"], item_type)
+                 for s in self.plex.sections() if s.get("type") == kind]
+        newest = max(filter(None, found), key=lambda i: i.get("addedAt") or 0, default=None)
+        if newest is None:
+            return None
+        return self.plex.item(newest["ratingKey" if kind == "movie" else "grandparentRatingKey"])
 
     def target(self, item):
         """(thing to open, spoken reply). thing is None when there is nothing to play."""

@@ -61,6 +61,17 @@ def find(entries, prompt):
     return [p for t, y, p in entries if norm(t) == want and y == year]
 
 
+LATEST = re.compile(
+    r"(?:my )?(?:last|latest|newest|(?:most )?recent(?:ly)?)(?: added)? "
+    r"(?:(movies?|films?)|(?:tv )?(?:shows?|series))(?: added)?")
+
+
+def latest_kind(prompt):
+    """'movie' or 'show' when the prompt asks for the last added one ("the latest movie"), else None."""
+    m = LATEST.fullmatch(norm(FILLER.sub("", prompt.strip())))
+    return None if m is None else "movie" if m.group(1) else "show"
+
+
 APP_SUFFIX = re.compile(r"\s+(?:app|(?:dot\s+)?(?:sk|cz|com|tv))$")
 # What Siri hears instead of an app's name -> the name.
 APP_ALIASES = {"royal": "voyo"}

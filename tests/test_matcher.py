@@ -1,4 +1,4 @@
-from pley.matcher import find, find_app, norm, parse_prompt
+from pley.matcher import find, find_app, latest_kind, norm, parse_prompt
 
 LIB = [
     ("The Office", 2005, "office"),
@@ -75,3 +75,13 @@ def test_title_starting_with_a_filler_word():
     lib = [("Open Range", 2003, "range"), ("Range", 2019, "other")]
     assert find(lib, "Open Range") == ["range"]
     assert find(lib, "play Open Range") == ["range"]
+
+
+def test_latest():
+    for prompt in ("the last movie", "Latest movie.", "play the latest movie", "last added movie",
+                   "newest film", "most recent movie", "recently added movies", "the last movie added"):
+        assert latest_kind(prompt) == "movie", prompt
+    for prompt in ("last show", "the latest TV show", "latest series", "play the last added show", "newest shows"):
+        assert latest_kind(prompt) == "show", prompt
+    for prompt in ("the last of us", "last man standing", "movie", "scary movie", "the last movie star", ""):
+        assert latest_kind(prompt) is None, prompt

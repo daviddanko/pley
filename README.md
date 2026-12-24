@@ -194,6 +194,8 @@ Tips:
 - The Thing 1982
 - Rocky two *(matches "Rocky II")*
 - Play Wonder Woman 1984
+- Latest movie, or "the last added movie" *(the movie added to Plex most recently)*
+- Latest show *(your next episode of the show that got a new episode most recently)*
 - YouTube *(opens the app)*
 - Voyo, or "voyo dot sk" *(opens the app; "Royal" too, since that's what Siri often hears)*
 

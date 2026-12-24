@@ -43,6 +43,13 @@ class Plex:
     def section_items(self, section_key):
         return self.items(self.get(f"/library/sections/{section_key}/all"))
 
+    def last_added(self, section_key, item_type):
+        """The section's most recently added item of a Plex type (1 = movie, 4 = episode), or None."""
+        found = self.items(self.get(f"/library/sections/{section_key}/all", **{
+            "type": item_type, "sort": "addedAt:desc",
+            "X-Plex-Container-Start": 0, "X-Plex-Container-Size": 1}))
+        return found[0] if found else None
+
     def item(self, rating_key):
         found = self.items(self.get(f"/library/metadata/{rating_key}"))
         return found[0] if found else None
