@@ -50,6 +50,20 @@ def test_year_disambiguation():
     assert find(LIB, "the thing 1999") == []
 
 
+def test_title_without_its_subtitle():
+    t2 = ("Terminator 2: Judgment Day", 1991, "t2")
+    for prompt in ("Terminator 2", "play terminator two", "terminator 2 1991", "terminator 2 judgment day"):
+        assert find([t2], prompt) == ["t2"], prompt
+    for prompt in ("terminator", "judgment day", "terminator 2 1984", ""):
+        assert find([t2], prompt) == [], prompt
+    # The exact title wins; without one, all with the same start are returned.
+    motion = ("Star Trek: The Motion Picture", 1979, "motion")
+    contact = ("Star Trek: First Contact", 1996, "contact")
+    assert find([motion, ("Star Trek", 2009, "exact")], "star trek") == ["exact"]
+    assert find([motion, contact], "star trek") == ["motion", "contact"]
+    assert find([motion, contact], "star trek 1996") == ["contact"]
+
+
 APPS = [("YouTube", "com.google.ios.youtube"), ("Voyo.sk", "sk.voyo.tv"), ("TV", "com.apple.TVWatchList"),
         ("Disney+", "com.disney.disneyplus"), ("HBO Max", "com.wbd.stream")]
 

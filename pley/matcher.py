@@ -1,4 +1,7 @@
-"""Strict title matching: a spoken title must equal a library title after normalization."""
+"""Strict title matching: a spoken title must equal a library title after normalization.
+
+The title may be said without its subtitle ("Terminator 2" for "Terminator 2: Judgment Day").
+"""
 import re
 import unicodedata
 
@@ -13,6 +16,7 @@ ROMAN = {"i": "1", "ii": "2", "iii": "3", "iv": "4", "v": "5", "vi": "6",
          "vii": "7", "viii": "8", "ix": "9", "x": "10"}
 FILLER = re.compile(r"^(?:please\s+)?(?:play|watch|start|put on|resume|continue|open|launch)\s+", re.I)
 TRAILING_YEAR = re.compile(r"^(.*?)\s*(?:from\s+|\(\s*)?((?:19|20)\d\d)\s*\)?$")
+SUBTITLE = re.compile(r":\s|\s[-\u2013\u2014]\s")
 
 
 def norm(text):
@@ -41,24 +45,35 @@ def parse_prompt(prompt):
     return text, None
 
 
+def short_names(title):
+    """The normalized title without its subtitle(s): 'Dune: Part Two' -> {'dune'}. Empty when it has none."""
+    return {norm(title[:m.start()]) for m in SUBTITLE.finditer(title)} - {""}
+
+
 def find(entries, prompt):
     """entries: iterable of (title, year, payload). Returns the payloads that match exactly.
 
     A prompt starting with a filler word ("play", "open") matches with or without it.
     A title that itself ends in a year (e.g. "Wonder Woman 1984") still matches when the
     whole prompt equals it, so the year split is only tried when the full prompt finds nothing.
+    Titles said without their subtitle come last, so "Dune" is the movie Dune when there is one;
+    several with the same start are all returned.
     """
     entries = list(entries)
     # The prompt as said comes first, so "Open Range" isn't read as "open" + "Range".
-    for whole in (norm(prompt.strip(" .!?")), norm(FILLER.sub("", prompt.strip()).strip(" .!?"))):
-        hits = [p for t, y, p in entries if norm(t) == whole]
-        if hits:
-            return hits
+    wholes = (norm(prompt.strip(" .!?")), norm(FILLER.sub("", prompt.strip()).strip(" .!?")))
     title, year = parse_prompt(prompt)
-    if year is None:
-        return []
     want = norm(title)
-    return [p for t, y, p in entries if norm(t) == want and y == year]
+    for names in (lambda t: {norm(t)}, short_names):
+        for whole in wholes:
+            hits = [p for t, y, p in entries if whole in names(t)]
+            if hits:
+                return hits
+        if year is not None:
+            hits = [p for t, y, p in entries if y == year and want in names(t)]
+            if hits:
+                return hits
+    return []
 
 
 LATEST = re.compile(
