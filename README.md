@@ -38,7 +38,7 @@ Plex for Apple TV (2026.x, the new Plex experience) no longer offers *Advertise 
 ## Features
 
 - **Strict matching** — "Girls" plays *Girls*, never *Gilmore Girls*; unknown titles play nothing
-- **Subtitles are optional** — "Terminator 2" plays *Terminator 2: Judgment Day* if it's the only one you have; with several, Siri asks which
+- **Subtitles are optional** — "Terminator 2" plays *Terminator 2: Judgment Day* if it's the only one you have; with several, Siri lists them and you ask again with the year
 - **Next episode** — shows continue where you are; movies resume
 - **Wakes the TV** — works from standby (~13 s to playback); ~2 s when the TV is already on
 - **Never interrupts** — if something is already playing or paused on the Apple TV, pley does nothing and tells you
